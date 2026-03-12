@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Gizli Chat</title>
+  <style>
+    :root {
+      --lila-light: #f3e8ff;
+      --lila-medium: #d7b4fe;
+      --lila-dark: #a78bfa;
+      --text: #1e293b;
+      --accent: #8b5cf6;
+    }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #f3e8ff, #e9d5ff, #d7b4fe);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    #login {
+      position: fixed;
+      inset: 0;
+      background: rgba(243,232,255,0.95);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+    #login.hidden { display: none; }
+    #login h1 { font-size: 2.5rem; color: var(--lila-dark); margin-bottom: 2rem; }
+    #username {
+      padding: 1rem 1.5rem;
+      font-size: 1.2rem;
+      border: 2px solid var(--lila-medium);
+      border-radius: 30px;
+      width: 280px;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+    #enter {
+      padding: 1rem 2.5rem;
+      background: var(--lila-dark);
+      color: white;
+      border: none;
+      border-radius: 30px;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+    #enter:hover { background: #7c3aed; }
+
+    .main { 
+      display: flex; 
+      flex: 1; 
+      max-width: 900px; 
+      margin: 0 auto; 
+      width: 100%; 
+      padding: 1rem; 
+      gap: 1rem; 
+    }
+    #users {
+      width: 280px;
+      background: rgba(255,255,255,0.8);
+      border-radius: 16px;
+      padding: 1rem;
+      box-shadow: 0 4px 20px rgba(167,139,250,0.15);
+      overflow-y: auto;
+      max-height: 80vh;
+    }
+    #users h2 { margin-top: 0; color: var(--accent); }
+    .user {
+      padding: 0.8rem;
+      margin: 0.5rem 0;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .user:hover { background: rgba(215,180,254,0.3); }
+    .user.active { background: var(--lila-medium); color: white; }
+
+    #chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255,255,255,0.75);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(167,139,250,0.15);
+      overflow: hidden;
+    }
+    #chat-header {
+      padding: 1rem;
+      background: var(--lila-dark);
+      color: white;
+      font-size: 1.2rem;
+      text-align: center;
+    }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+    }
+    .message {
+      margin: 0.8rem 0;
+      padding: 0.8rem 1.2rem;
+      border-radius: 18px;
+      max-width: 80%;
+      word-wrap: break-word;
+    }
+    .message.sent { 
+      background: var(--lila-dark); 
+      color: white; 
+      margin-left: auto; 
+      border-bottom-right-radius: 4px; 
+    }
+    .message.received { 
+      background: #e0f2fe; 
+      color: #0f172a; 
+      margin-right: auto; 
+      border-bottom-left-radius: 4px; 
+    }
+    .message strong { display: block; margin-bottom: 0.3rem; font-size: 0.95rem; }
+    form {
+      display: flex;
+      padding: 1rem;
+      border-top: 1px solid #ddd;
+      background: white;
+    }
+    #input {
+      flex: 1;
+      padding: 0.8rem 1.2rem;
+      border: 1px solid #ddd;
+      border-radius: 30px;
+      margin-right: 0.5rem;
+    }
+    button {
+      padding: 0.8rem 1.8rem;
+      background: var(--lila-dark);
+      color: white;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+    }
+    button:hover { background: #7c3aed; }
+
+    .lilac-bg {
+      position: fixed;
+      inset: 0;
+      background: url('https://images.unsplash.com/photo-1525310072745-f49212b5ac6d?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80') center/cover;
+      opacity: 0.08;
+      z-index: -1;
+    }
+    footer {
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.85rem;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="lilac-bg"></div>
+
+  <div id="login">
+    <h1>Gizli Chat 🌸</h1>
+    <input id="username" placeholder="Adını yaz..." autocomplete="off" />
+    <button id="enter">Gir</button>
+  </div>
+
+  <div class="main hidden">
+    <div id="users">
+      <h2>İstifadəçilər</h2>
+      <div id="user-list"></div>
+    </div>
+
+    <div id="chat-area">
+      <div id="chat-header">Söhbət seç...</div>
+      <div id="chat"></div>
+      <form id="form">
+        <input id="input" placeholder="Mesaj yaz..." autocomplete="off" disabled />
+        <button type="submit" disabled>Göndər</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="hidden">
+    Mesajlar yalnız bu brauzerdə saxlanılır • Yalnız ikiniz üçün nəzərdə tutulub
+  </footer>
+
+  <script>
+    const login = document.getElementById('login');
+    const main = document.querySelector('.main');
+    const footer = document.querySelector('footer');
+    const usernameInput = document.getElementById('username');
+    const enterBtn = document.getElementById('enter');
+
+    const userList = document.getElementById('user-list');
+    const chatHeader = document.getElementById('chat-header');
+    const chat = document.getElementById('chat');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const sendBtn = form.querySelector('button');
+
+    let myName = '';
+    let selectedUser = null;
+
+    function loginFunc() {
+      myName = usernameInput.value.trim();
+      if (!myName) return alert('Ad yazmalısan!');
+      login.classList.add('hidden');
+      main.classList.remove('hidden');
+      footer.classList.remove('hidden');
+      loadData();
+    }
+
+    enterBtn.addEventListener('click', loginFunc);
+    usernameInput.addEventListener('keypress', e => { if (e.key === 'Enter') loginFunc(); });
+
+    function getColor(name) {
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) {
+        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      const hue = Math.abs(hash) % 360;
+      return `hsl(${hue}, 70%, 55%)`;
+    }
+
+    function loadData() {
+      const saved = localStorage.getItem('gizliChat') || '[]';
+      const messages = JSON.parse(saved);
+      updateUserList(messages);
+    }
+
+    function updateUserList(messages) {
+      userList.innerHTML = '';
+      const users = new Set();
+      messages.forEach(m => {
+        users.add(m.sender);
+        users.add(m.receiver);
+      });
+      if (myName) users.add(myName);
+
+      [...users].sort().forEach(user => {
+        const div = document.createElement('div');
+        div.classList.add('user');
+        if (user === selectedUser) div.classList.add('active');
+        div.innerText = user;
+        div.style.borderLeft = `4px solid ${getColor(user)}`;
+        div.onclick = () => selectUser(user);
+        userList.appendChild(div);
+      });
+    }
+
+    function selectUser(user) {
+      selectedUser = user;
+      chatHeader.innerText = `${user} ilə söhbət`;
+      input.disabled = false;
+      sendBtn.disabled = false;
+      renderChat();
+      updateUserList(JSON.parse(localStorage.getItem('gizliChat') || '[]'));
+    }
+
+    function renderChat() {
+      chat.innerHTML = '';
+      const saved = localStorage.getItem('gizliChat') || '[]';
+      const messages = JSON.parse(saved);
+      messages
+        .filter(m => 
+          (m.sender === myName && m.receiver === selectedUser) ||
+          (m.sender === selectedUser && m.receiver === myName)
+        )
+        .forEach(m => {
+          const div = document.createElement('div');
+          div.classList.add('message');
+          div.classList.add(m.sender === myName ? 'sent' : 'received');
+          
+          const strong = document.createElement('strong');
+          strong.innerText = m.sender;
+          strong.style.color = getColor(m.sender);
+          div.appendChild(strong);
+          
+          div.append(m.text);
+          chat.appendChild(div);
+        });
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!input.value.trim() || !selectedUser) return;
+      const text = input.value.trim();
+
+      let msgs = JSON.parse(localStorage.getItem('gizliChat') || '[]');
+      msgs.push({ sender: myName, receiver: selectedUser, text });
+      localStorage.setItem('gizliChat', JSON.stringify(msgs));
+
+      input.value = '';
+      renderChat();
+      updateUserList(msgs);
+    });
+  </script>
+
+</body>
+</html>
